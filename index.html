@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Focus Tracker</title>
+<meta name="theme-color" content="#2f6f4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Focus">
+<style>
+:root{
+  --bg:#eef2ee; --surface:#fbfcfa; --ink:#1f2a24; --muted:#5f6d65; --line:#d3dbd4;
+  --accent:#2f6f4f; --accent-ink:#fff; --done-bg:#dcefe3; --done-ink:#2f6f4f; --danger:#b3412f; --focus:#1a5fb4;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#141a16; --surface:#1d2520; --ink:#e7eee9; --muted:#97a69c; --line:#33403a;
+    --accent:#6cc79a; --accent-ink:#0f1a14; --done-bg:#223a2d; --done-ink:#8fdcb4; --danger:#ef8a77; --focus:#7db3ff;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;
+  padding:calc(32px + env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px))}
+main{width:100%;max-width:560px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:2.2rem;margin:0 0 6px;letter-spacing:-.01em}
+.date{color:var(--muted);margin:0 0 14px;font-size:.95rem}
+.counter{display:flex;gap:10px;margin:0 0 22px;padding:0;list-style:none}
+.counter li{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.counter strong{display:block;font-family:Georgia,serif;font-size:1.8rem;line-height:1.1}
+.counter span{color:var(--muted);font-size:.9rem}
+.counter .done strong{color:var(--accent)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:-8px 0 22px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.add{display:flex;gap:8px;margin-bottom:18px}
+.add input{flex:1;min-width:0;padding:12px 14px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px}
+button{font:inherit;cursor:pointer}
+.add button,.install{padding:0 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+input:focus-visible,button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+ul.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.task{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;transition:background .2s,border-color .2s}
+.task.done{background:var(--done-bg);border-color:transparent}
+.task label{flex:1;display:flex;align-items:center;gap:12px;cursor:pointer;min-width:0}
+.task input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none;cursor:pointer}
+.task .text{overflow-wrap:anywhere}
+.task.done .text{text-decoration:line-through;color:var(--done-ink)}
+.del{border:0;background:none;color:var(--muted);font-size:1.3rem;line-height:1;padding:6px 10px;border-radius:8px}
+.del:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.empty{text-align:center;color:var(--muted);padding:28px 10px;border:1px dashed var(--line);border-radius:10px}
+.foot{margin-top:16px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:center}
+.foot div{display:flex;gap:16px;flex-wrap:wrap}
+.link{border:0;background:none;color:var(--muted);text-decoration:underline;font-size:.9rem;padding:4px 0}
+.link:hover{color:var(--ink)}
+.link.warn:hover{color:var(--danger)}
+.install{padding:8px 16px;font-size:.9rem}
+.msg{color:var(--muted);font-size:.85rem;margin-top:10px;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+  <h1>Daily Focus Tracker</h1>
+  <p class="date" id="date"></p>
+  <ul class="counter" aria-live="polite">
+    <li class="done"><strong id="doneCount">0</strong><span>done</span></li>
+    <li><strong id="leftCount">0</strong><span>left</span></li>
+  </ul>
+  <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+
+  <div class="add">
+    <input id="input" type="text" placeholder="What do you want to get done today?" maxlength="120" aria-label="New task">
+    <button id="addBtn" type="button">Add task</button>
+  </div>
+
+  <ul class="tasks" id="list"></ul>
+
+  <div class="foot">
+    <div>
+      <button class="link" id="exportBtn" type="button">Download backup</button>
+      <button class="link" id="importBtn" type="button">Restore backup</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+    <button class="link warn" id="clearDone" type="button" hidden>Delete all done tasks</button>
+  </div>
+  <div class="foot"><button class="install" id="installBtn" type="button" hidden>Install app</button></div>
+  <p class="msg" id="msg" role="status"></p>
+</main>
+
+<script>
+(function(){
+  var KEY="dailyFocusTasks";
+  var tasks=[];
+  try{var s=localStorage.getItem(KEY); if(s) tasks=JSON.parse(s)||[];}catch(e){tasks=[];}
+
+  var $=function(id){return document.getElementById(id);};
+  var list=$("list"), input=$("input"), msg=$("msg");
+
+  $("date").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+
+  function say(t){msg.textContent=t;setTimeout(function(){if(msg.textContent===t)msg.textContent="";},4000);}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch(e){say("Could not save: browser storage is unavailable.");}}
+
+  function render(){
+    list.innerHTML="";
+    if(!tasks.length){
+      var e=document.createElement("li");e.className="empty";
+      e.textContent="No tasks yet. Add your first task above.";
+      list.appendChild(e);
+    }
+    tasks.forEach(function(t){
+      var li=document.createElement("li");li.className="task"+(t.done?" done":"");
+      var lab=document.createElement("label");
+      var cb=document.createElement("input");cb.type="checkbox";cb.checked=t.done;
+      cb.addEventListener("change",function(){t.done=cb.checked;save();render();});
+      var sp=document.createElement("span");sp.className="text";sp.textContent=t.text;
+      lab.appendChild(cb);lab.appendChild(sp);
+      var del=document.createElement("button");del.className="del";del.type="button";
+      del.setAttribute("aria-label","Delete task: "+t.text);del.innerHTML="&times;";
+      del.addEventListener("click",function(){tasks=tasks.filter(function(x){return x.id!==t.id;});save();render();});
+      li.appendChild(lab);li.appendChild(del);list.appendChild(li);
+    });
+    var d=tasks.filter(function(t){return t.done;}).length;
+    $("doneCount").textContent=d;$("leftCount").textContent=tasks.length-d;
+    $("fill").style.width=(tasks.length?d/tasks.length*100:0)+"%";
+    $("clearDone").hidden=d===0;
+  }
+
+  function add(){
+    var v=input.value.trim();
+    if(!v){input.focus();return;}
+    tasks.push({id:Date.now()+Math.random(),text:v,done:false});
+    input.value="";save();render();input.focus();
+  }
+
+  $("addBtn").addEventListener("click",add);
+  input.addEventListener("keydown",function(e){if(e.key==="Enter")add();});
+  $("clearDone").addEventListener("click",function(){tasks=tasks.filter(function(t){return !t.done;});save();render();});
+
+  // Backup: download tasks as JSON
+  $("exportBtn").addEventListener("click",function(){
+    var blob=new Blob([JSON.stringify({app:"daily-focus-tracker",version:1,tasks:tasks},null,2)],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="focus-tracker-backup-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    say("Backup downloaded.");
+  });
+
+  // Backup: restore from JSON
+  $("importBtn").addEventListener("click",function(){$("importFile").click();});
+  $("importFile").addEventListener("change",function(ev){
+    var f=ev.target.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var data=JSON.parse(r.result);
+        var arr=Array.isArray(data)?data:data.tasks;
+        if(!Array.isArray(arr))throw new Error("bad");
+        tasks=arr.filter(function(t){return t&&typeof t.text==="string";}).map(function(t){
+          return {id:t.id||Date.now()+Math.random(),text:t.text.slice(0,120),done:!!t.done};
+        });
+        save();render();say("Backup restored: "+tasks.length+" tasks.");
+      }catch(e){say("That file is not a valid backup.");}
+    };
+    r.readAsText(f);ev.target.value="";
+  });
+
+  // Install button (Chrome, Edge, Android)
+  var deferred=null;
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;$("installBtn").hidden=false;});
+  $("installBtn").addEventListener("click",function(){
+    if(!deferred)return;deferred.prompt();
+    deferred.userChoice.then(function(){deferred=null;$("installBtn").hidden=true;});
+  });
+  window.addEventListener("appinstalled",function(){$("installBtn").hidden=true;say("App installed.");});
+
+  // Offline support
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
